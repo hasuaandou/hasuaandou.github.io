@@ -196,6 +196,7 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
       titleEl.value = o.title || '';
       bodyEl.value = o.body || '';
       count();
+      window.__editingSlug = null;
       say(statusEl, '已载入 ' + d, 'ok');
     } catch (e) {}
   }
@@ -296,29 +297,53 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
     btn.disabled = true;
     say(pstatusEl, '发布中…');
 
-    var path = '/contents/logs/' + d + '.md';
+    // 同一天已有文件时不覆盖: 依次尝试 日期.md, 日期-2.md, 日期-3.md ...
+    // 只有在"编辑已有草稿"模式下才覆盖原文件
+    var editing = window.__editingSlug || null;
 
-    // 先查是否已存在，需要 sha 才能更新
-    fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path + '?ref=' + BRANCH, {
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + token,
-        'X-GitHub-Api-Version': '2022-11-28'
-      }
-    }).then(function (r) {
-      return r.status === 200 ? r.json() : null;
-    }).then(function (info) {
+    function pickPath(n) {
+      return '/contents/logs/' + (n ? d + '-' + n : d) + '.md';
+    }
+
+    function fetchInfo(path) {
+      return fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path + '?ref=' + BRANCH, {
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': 'Bearer ' + token,
+          'X-GitHub-Api-Version': '2022-11-28'
+        }
+      }).then(function (r) {
+        return r.status === 200 ? r.json() : null;
+      });
+    }
+
+    // 找到第一个不存在的路径(或编辑模式下的原路径)
+    function findFreePath(n) {
+      if (n > 20) return Promise.reject(new Error('同一天文件太多了'));
+      var path = editing ? ('/contents/logs/' + editing + '.md') : pickPath(n || 0);
+      return fetchInfo(path).then(function (info) {
+        if (editing) return { path: path, info: info, name: editing };
+        if (!info) return { path: path, info: null, name: (n ? d + '-' + n : d) };
+        return findFreePath((n || 0) + 1);
+      });
+    }
+
+    findFreePath(0).then(function (target) {
       var payload = {
-        message: 'log: ' + d + ' ' + titleEl.value.trim(),
+        message: 'log: ' + target.name + ' ' + titleEl.value.trim(),
         content: b64utf8(toMd()),
         branch: BRANCH
       };
-      if (info && info.sha) payload.sha = info.sha;
-      return api(path, 'PUT', payload, token);
+      if (target.info && target.info.sha) payload.sha = target.info.sha;
+      return api(target.path, 'PUT', payload, token).then(function (r) {
+        r.__name = target.name;
+        return r;
+      });
     }).then(function (r) {
       if (r.status === 200 || r.status === 201) {
         localStorage.setItem(TOKEN, token);
-        say(pstatusEl, '已发布，约 1 分钟后网站更新', 'ok');
+        say(pstatusEl, '已发布为 ' + r.__name + '.md，约 1 分钟后网站更新', 'ok');
+        window.__editingSlug = r.__name;
         return;
       }
       return r.json().then(function (e) {
@@ -338,6 +363,7 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
     dateEl.value = today();
     titleEl.value = '';
     bodyEl.value = '';
+    window.__editingSlug = null;
     count();
     say(statusEl, '');
     titleEl.focus();

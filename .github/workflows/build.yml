@@ -1,0 +1,39 @@
+name: Build site
+
+# logs/ 有变化就自动构建并提交生成结果,
+# 这样在网页上发布日志后, 网站会自动更新, 不需要本地跑 build.py。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'logs/**'
+      - 'build.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build
+        run: python3 build.py
+
+      - name: Commit generated files
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html posts README.md
+          if git diff --staged --quiet; then
+            echo "没有变化"
+          else
+            git commit -m "build: 自动生成 $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          fi

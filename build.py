@@ -255,9 +255,9 @@ def load_posts():
         return []
     posts = []
     for path in LOGS.glob("*.md"):
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})$", path.stem)
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})(?:-(\d+))?$", path.stem)
         if not m:
-            print(f"跳过(文件名不是 YYYY-MM-DD): {path.name}", file=sys.stderr)
+            print(f"跳过(文件名不是 YYYY-MM-DD 或 YYYY-MM-DD-N): {path.name}", file=sys.stderr)
             continue
         raw = path.read_text(encoding="utf-8")
         lines = raw.split("\n")
@@ -268,12 +268,15 @@ def load_posts():
         else:
             body_md = raw
         posts.append({
-            "date": path.stem,
+            "slug": path.stem,
+            "date": m.group(1),
+            "seq": int(m.group(2) or 0),
             "title": title,
             "md": body_md,
             "excerpt": plain(body_md),
         })
-    posts.sort(key=lambda p: p["date"], reverse=True)
+    # 日期倒序; 同日多篇按序号倒序
+    posts.sort(key=lambda p: (p["date"], p["seq"]), reverse=True)
     return posts
 
 
@@ -282,7 +285,7 @@ def build():
     POSTS.mkdir(exist_ok=True)
 
     # 清理已删除日志对应的旧页面
-    keep = {f"{p['date']}.html" for p in posts}
+    keep = {f"{p['slug']}.html" for p in posts}
     for old in POSTS.glob("*.html"):
         if old.name not in keep:
             old.unlink()
@@ -293,9 +296,9 @@ def build():
         older = posts[idx + 1] if idx + 1 < len(posts) else None
         pager = []
         if older:
-            pager.append(f'<a class="prev" href="{older["date"]}.html">← {older["date"]}</a>')
+            pager.append(f'<a class="prev" href="{older["slug"]}.html">← {older["date"]}</a>')
         if newer:
-            pager.append(f'<a class="next" href="{newer["date"]}.html">{newer["date"]} →</a>')
+            pager.append(f'<a class="next" href="{newer["slug"]}.html">{newer["date"]} →</a>')
         nav = f'<nav class="pager">{"".join(pager)}</nav>' if pager else ""
 
         body = f"""<article>
@@ -306,7 +309,7 @@ def build():
 {nav}
 <footer>写于本机, 由 build.py 生成静态页面。</footer>"""
 
-        (POSTS / f"{p['date']}.html").write_text(
+        (POSTS / f"{p['slug']}.html").write_text(
             page(f"{p['title']} · {SITE_TITLE}", body), encoding="utf-8"
         )
 
@@ -316,7 +319,7 @@ def build():
         for p in posts:
             items.append(
                 f'<li><div class="date">{p["date"]}</div>'
-                f'<div class="title"><a href="posts/{p["date"]}.html">{html.escape(p["title"])}</a></div>'
+                f'<div class="title"><a href="posts/{p["slug"]}.html">{html.escape(p["title"])}</a></div>'
                 f'<p class="excerpt">{html.escape(p["excerpt"])}</p></li>'
             )
         listing = '<ul class="posts" id="list">\n' + "\n".join(items) + "\n</ul>"
@@ -360,7 +363,7 @@ def build():
 
     print(f"构建完成: {len(posts)} 篇日志")
     for p in posts:
-        print(f"  {p['date']}  {p['title']}")
+        print(f"  {p['slug']}  {p['title']}")
 
 
 if __name__ == "__main__":

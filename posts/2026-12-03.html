@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>搭个能写字的地方 · hasua 的日志</title>
+<title>验证发布 · hasua 的日志</title>
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
@@ -86,25 +86,9 @@ footer { margin-top: 4rem; color: var(--muted); font-size: .8rem; }
 </head>
 <body>
 <article>
-<h1>搭个能写字的地方</h1>
+<h1>验证发布</h1>
 <div class="meta">2026-12-03 · <a href="../index.html">全部日志</a></div>
-<p>一直想有个随手记的地方。不要笔记软件那么重，不要博客那么正式。</p>
-<p>最后选了这个方案：Markdown 文件放进 <code>logs/</code>，跑一下脚本，变成静态网页。</p>
-<h2>为什么不用现成的</h2>
-<p>试过几个笔记应用，问题都是同一个：<strong>数据在别人服务器上</strong>。</p>
-<ul><li>导出麻烦</li><li>格式封闭</li><li>哪天服务关了，东西就没了</li></ul>
-<p>现在这样，文件就是我自己的，纯文本，用任何编辑器都能打开。</p>
-<h2>怎么写</h2>
-<p>新建一个 <code>logs/YYYY-MM-DD.md</code>，开头一行写标题：</p>
-<pre><code class="language-markdown"># 今天干了什么
-
-正文随便写。</code></pre>
-<p>然后跑：</p>
-<pre><code class="language-bash">python3 build.py</code></pre>
-<p>生成的 HTML 直接推上去就行。</p>
-<h2>支持什么</h2>
-<p>标题、列表、引用、代码块、链接、图片、粗体斜体。够用了。</p>
-<blockquote><p>简单的好处是，它不会坏。</p></blockquote>
+<p>第一步写内容</p>
 </article>
 
 <footer>写于本机, 由 build.py 生成静态页面。</footer>
