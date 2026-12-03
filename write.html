@@ -78,6 +78,11 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   <a class="back" href="index.html">← 返回列表</a>
 </header>
 
+<div id="editbar" style="display:none; margin-bottom:1.25rem; padding:.7rem .9rem; background:var(--code-bg); border:1px solid var(--line); border-radius:.5rem; font-size:.88rem;">
+  正在编辑已发布日志：<strong id="editname"></strong>
+  <button id="exitEdit" style="float:right; padding:.2rem .6rem; font-size:.8rem;">改成新建</button>
+</div>
+
 <label for="date">日期</label>
 <input type="date" id="date">
 
@@ -398,12 +403,70 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
     }
   });
 
+  // ---- 编辑已发布日志 ----
+  function enterEditMode(slug, silent) {
+    window.__editingSlug = slug;
+    $('editname').textContent = slug + '.md';
+    $('editbar').style.display = '';
+    var d = slug.replace(/-\d+$/, '');
+    dateEl.value = d;
+    if (!silent) say(statusEl, '已载入 ' + slug, 'ok');
+  }
+
+  function leaveEditMode() {
+    window.__editingSlug = null;
+    $('editbar').style.display = 'none';
+    say(statusEl, '已切换为新建模式, 下次发布会新建一篇', 'ok');
+  }
+
+  // 从 GitHub raw 拉取已发布内容（仓库公开, 不需要 token）
+  function loadFromGitHub(slug) {
+    var url = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH
+            + '/logs/' + encodeURIComponent(slug) + '.md';
+    say(statusEl, '正在拉取 ' + slug + '…');
+    return fetch(url + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (text) {
+        var lines = text.split('\n');
+        var title = slug;
+        var body = text;
+        if (lines[0] && lines[0].indexOf('# ') === 0) {
+          title = lines[0].slice(2).trim();
+          body = lines.slice(1).join('\n').replace(/^\n+/, '');
+        }
+        titleEl.value = title;
+        bodyEl.value = body;
+        count();
+        enterEditMode(slug);
+      })
+      .catch(function (e) {
+        say(statusEl, '拉取失败: ' + e.message, 'err');
+      });
+  }
+
+  $('exitEdit').addEventListener('click', function () {
+    leaveEditMode();
+    dateEl.value = today();
+    titleEl.value = '';
+    bodyEl.value = '';
+    count();
+  });
+
   // 初始化
   dateEl.value = today();
   var saved = localStorage.getItem(TOKEN);
   if (saved) $('token').value = saved;
   listDrafts();
   count();
+
+  // 支持 ?edit=2026-12-03 直接进入编辑模式
+  var m = location.search.match(/[?&]edit=([^&]+)/);
+  if (m) {
+    loadFromGitHub(decodeURIComponent(m[1]));
+  }
 
   // 载入今天的草稿（如果有）
   var todayRaw = localStorage.getItem(DRAFT + dateEl.value);

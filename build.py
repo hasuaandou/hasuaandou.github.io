@@ -303,7 +303,7 @@ def build():
 
         body = f"""<article>
 <h1>{html.escape(p['title'])}</h1>
-<div class="meta">{p['date']} · <a href="../index.html">全部日志</a></div>
+<div class="meta">{p['date']} · <a href="../index.html">全部日志</a> · <a href="../write.html?edit={p['slug']}">编辑</a></div>
 {render(p['md'])}
 </article>
 {nav}
@@ -320,7 +320,9 @@ def build():
             items.append(
                 f'<li><div class="date">{p["date"]}</div>'
                 f'<div class="title"><a href="posts/{p["slug"]}.html">{html.escape(p["title"])}</a></div>'
-                f'<p class="excerpt">{html.escape(p["excerpt"])}</p></li>'
+                f'<p class="excerpt">{html.escape(p["excerpt"])}</p>'
+                f'<p class="excerpt" style="margin-top:.4rem;font-size:.8rem">'
+                f'<a href="write.html?edit={p["slug"]}">编辑</a></p></li>'
             )
         listing = '<ul class="posts" id="list">\n' + "\n".join(items) + "\n</ul>"
     else:
