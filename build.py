@@ -175,6 +175,15 @@ a:hover { text-decoration: underline; }
 header.site { margin-bottom: 2.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 header.site h1 { font-size: 1.5rem; margin: 0 0 .3rem; letter-spacing: .01em; }
 header.site p { margin: 0; color: var(--muted); font-size: .9rem; }
+.head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.write-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: .35rem;
+  padding: .5rem .95rem; font-size: .9rem; border-radius: .45rem;
+  background: var(--accent); color: #fff; border: 1px solid var(--accent);
+  white-space: nowrap;
+}
+.write-btn:hover { opacity: .88; text-decoration: none; }
+.empty a { color: var(--accent); }
 .search {
   width: 100%; margin-bottom: 1.75rem; padding: .6rem .85rem;
   font: inherit; font-size: .95rem; color: var(--fg); background: var(--code-bg);
@@ -312,11 +321,16 @@ def build():
             )
         listing = '<ul class="posts" id="list">\n' + "\n".join(items) + "\n</ul>"
     else:
-        listing = '<p class="empty">还没有日志。在 logs/ 下新建 YYYY-MM-DD.md 然后重新构建。</p>'
+        listing = '<p class="empty">还没有日志。<a href="write.html">写第一篇</a></p>'
 
     body = f"""<header class="site">
+<div class="head-row">
+<div>
 <h1>{SITE_TITLE}</h1>
 <p>{SITE_SUB} · 共 {len(posts)} 篇</p>
+</div>
+<a class="write-btn" href="write.html">✎ 写日志</a>
+</div>
 </header>
 <input class="search" id="q" type="search" placeholder="搜索标题或内容…" autocomplete="off">
 {listing}

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写日志 · hasua 的日志</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg:#fbfbfa; --fg:#1f2933; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#2563eb; --code-bg:#f3f4f6; --ok:#059669; --err:#dc2626;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0f172a; --fg:#e2e8f0; --muted:#94a3b8; --line:#1e293b;
+    --accent:#7dd3fc; --code-bg:#1e293b; --ok:#34d399; --err:#f87171;
+  }
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; padding:2.5rem 1.25rem 5rem;
+  background:var(--bg); color:var(--fg);
+  font:16px/1.7 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  max-width:46rem; margin-inline:auto;
+  -webkit-text-size-adjust:100%;
+}
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+header.site {
+  margin-bottom:2rem; padding-bottom:1.1rem; border-bottom:1px solid var(--line);
+  display:flex; align-items:baseline; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+}
+header.site h1 { font-size:1.35rem; margin:0; }
+header.site .back { font-size:.9rem; color:var(--muted); }
+label { display:block; font-size:.85rem; color:var(--muted); margin:1.2rem 0 .4rem; }
+input[type=text], input[type=date], input[type=password], textarea {
+  width:100%; padding:.65rem .85rem; font:inherit; color:var(--fg);
+  background:var(--code-bg); border:1px solid var(--line);
+  border-radius:.5rem; outline:none;
+}
+input:focus, textarea:focus { border-color:var(--accent); }
+textarea { min-height:22rem; resize:vertical; line-height:1.75; font-size:1rem; }
+.row { display:flex; gap:.75rem; flex-wrap:wrap; }
+.row > * { flex:1 1 12rem; }
+.bar {
+  display:flex; gap:.6rem; flex-wrap:wrap; align-items:center;
+  margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--line);
+}
+button {
+  padding:.55rem 1.1rem; font:inherit; font-size:.9rem; cursor:pointer;
+  border-radius:.45rem; border:1px solid var(--line);
+  background:var(--code-bg); color:var(--fg);
+}
+button:hover { border-color:var(--accent); }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+button.primary:hover { opacity:.88; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.status { font-size:.85rem; margin-left:auto; }
+.status.ok { color:var(--ok); }
+.status.err { color:var(--err); }
+.hint { font-size:.8rem; color:var(--muted); margin-top:.4rem; line-height:1.6; }
+details { margin-top:2rem; border:1px solid var(--line); border-radius:.5rem; padding:.85rem 1rem; }
+summary { cursor:pointer; font-size:.9rem; color:var(--muted); }
+details[open] summary { margin-bottom:.75rem; }
+code {
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-size:.875em; background:var(--code-bg); padding:.12em .35em; border-radius:.25rem;
+}
+.drafts { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
+.drafts button { font-size:.8rem; padding:.35rem .7rem; }
+footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <h1>写日志</h1>
+  <a class="back" href="index.html">← 返回列表</a>
+</header>
+
+<label for="date">日期</label>
+<input type="date" id="date">
+
+<label for="title">标题</label>
+<input type="text" id="title" placeholder="今天写了什么" autocomplete="off">
+
+<label for="body">正文（Markdown）</label>
+<textarea id="body" placeholder="# 可以用标题
+
+正文直接写。
+
+## 小标题
+
+- 列表
+- 列表
+
+> 引用
+
+**粗体** *斜体* `代码`"></textarea>
+<div class="hint" id="counter">0 字</div>
+
+<div class="bar">
+  <button class="primary" id="save">保存草稿</button>
+  <button id="new">新建</button>
+  <button id="download">下载 .md</button>
+  <button id="copy">复制</button>
+  <span class="status" id="status"></span>
+</div>
+
+<details>
+  <summary>直接发布到网站（需要一次设置）</summary>
+  <p class="hint">
+    没设置也能用：保存草稿 → 下载 .md → 放进 <code>logs/</code> → 跑 <code>./publish.sh</code>。<br>
+    设置后可以在这个网页直接发布，不用碰命令行。
+  </p>
+  <label for="token">GitHub Token（只存在这台设备的浏览器里）</label>
+  <input type="password" id="token" placeholder="github_pat_... 或 ghp_..." autocomplete="off">
+  <div class="hint">
+    去 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 设置</a>
+    创建 <strong>Fine-grained token</strong>：<br>
+    · Repository access → 只选 <code>hasuaandou.github.io</code><br>
+    · Permissions → Contents: <strong>Read and write</strong><br>
+    其余全部留空。这样即使泄露也只能改这一个仓库。
+  </div>
+  <div class="bar">
+    <button class="primary" id="publish">发布到网站</button>
+    <button id="forget">清除 Token</button>
+    <span class="status" id="pstatus"></span>
+  </div>
+</details>
+
+<details>
+  <summary>草稿（存在浏览器本地）</summary>
+  <div class="drafts" id="drafts"></div>
+  <p class="hint">草稿只在这台设备的这个浏览器里。清缓存或换设备就没了，重要的记得下载。</p>
+</details>
+
+<footer>来源文件是 <code>logs/日期.md</code>，发布后由 build.py 生成页面。</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var OWNER = 'hasuaandou';
+  var REPO = 'hasuaandou.github.io';
+  var BRANCH = 'main';
+  var DRAFT = 'log:draft:';
+  var TOKEN = 'log:token';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var dateEl = $('date'), titleEl = $('title'), bodyEl = $('body');
+  var statusEl = $('status'), pstatusEl = $('pstatus');
+
+  function today() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function say(el, text, cls) {
+    el.textContent = text;
+    el.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function toMd() {
+    var t = titleEl.value.trim();
+    var b = bodyEl.value;
+    return (t ? '# ' + t + '\n\n' : '') + b;
+  }
+
+  function count() {
+    var n = bodyEl.value.length;
+    $('counter').textContent = n + ' 字';
+  }
+
+  // ---- 草稿 ----
+  function saveDraft(silent) {
+    var key = DRAFT + (dateEl.value || today());
+    var data = { title: titleEl.value, body: bodyEl.value, at: Date.now() };
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+      if (!silent) say(statusEl, '已保存 ' + new Date().toLocaleTimeString(), 'ok');
+      listDrafts();
+    } catch (e) {
+      say(statusEl, '保存失败：' + e.message, 'err');
+    }
+  }
+
+  function loadDraft(d) {
+    var raw = localStorage.getItem(DRAFT + d);
+    if (!raw) return;
+    try {
+      var o = JSON.parse(raw);
+      dateEl.value = d;
+      titleEl.value = o.title || '';
+      bodyEl.value = o.body || '';
+      count();
+      say(statusEl, '已载入 ' + d, 'ok');
+    } catch (e) {}
+  }
+
+  function listDrafts() {
+    var box = $('drafts');
+    box.innerHTML = '';
+    var keys = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(DRAFT) === 0) keys.push(k.slice(DRAFT.length));
+    }
+    keys.sort().reverse();
+    if (!keys.length) {
+      box.innerHTML = '<span class="hint" style="margin:0">还没有草稿</span>';
+      return;
+    }
+    keys.forEach(function (d) {
+      var b = document.createElement('button');
+      b.textContent = d;
+      b.addEventListener('click', function () { loadDraft(d); });
+      box.appendChild(b);
+    });
+  }
+
+  // ---- 下载 / 复制 ----
+  function download() {
+    var name = (dateEl.value || today()) + '.md';
+    var blob = new Blob([toMd()], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    say(statusEl, '已下载 ' + name, 'ok');
+  }
+
+  function copy() {
+    var text = toMd();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        say(statusEl, '已复制到剪贴板', 'ok');
+      }, function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    bodyEl.select();
+    try {
+      document.execCommand('copy');
+      say(statusEl, '已复制', 'ok');
+    } catch (e) {
+      say(statusEl, '复制失败，请手动选择', 'err');
+    }
+    window.getSelection().removeAllRanges();
+  }
+
+  // ---- 发布到 GitHub ----
+  function b64utf8(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function api(path, method, body, token) {
+    var opt = {
+      method: method,
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28'
+      }
+    };
+    if (body) {
+      opt.headers['Content-Type'] = 'application/json';
+      opt.body = JSON.stringify(body);
+    }
+    return fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path, opt);
+  }
+
+  function publish() {
+    var token = ($('token').value || localStorage.getItem(TOKEN) || '').trim();
+    if (!token) {
+      say(pstatusEl, '先填 Token', 'err');
+      return;
+    }
+    var d = dateEl.value || today();
+    if (!titleEl.value.trim()) {
+      say(pstatusEl, '标题不能为空', 'err');
+      return;
+    }
+
+    var btn = $('publish');
+    btn.disabled = true;
+    say(pstatusEl, '发布中…');
+
+    var path = '/contents/logs/' + d + '.md';
+
+    // 先查是否已存在，需要 sha 才能更新
+    fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + path + '?ref=' + BRANCH, {
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28'
+      }
+    }).then(function (r) {
+      return r.status === 200 ? r.json() : null;
+    }).then(function (info) {
+      var payload = {
+        message: 'log: ' + d + ' ' + titleEl.value.trim(),
+        content: b64utf8(toMd()),
+        branch: BRANCH
+      };
+      if (info && info.sha) payload.sha = info.sha;
+      return api(path, 'PUT', payload, token);
+    }).then(function (r) {
+      if (r.status === 200 || r.status === 201) {
+        localStorage.setItem(TOKEN, token);
+        say(pstatusEl, '已发布，约 1 分钟后网站更新', 'ok');
+        return;
+      }
+      return r.json().then(function (e) {
+        throw new Error((e && e.message) || ('HTTP ' + r.status));
+      });
+    }).catch(function (e) {
+      say(pstatusEl, '发布失败：' + e.message, 'err');
+    }).finally(function () {
+      btn.disabled = false;
+    });
+  }
+
+  // ---- 事件绑定 ----
+  $('save').addEventListener('click', function () { saveDraft(false); });
+  $('new').addEventListener('click', function () {
+    if (bodyEl.value.trim() && !confirm('新建会清空当前内容，已保存的草稿还在。继续？')) return;
+    dateEl.value = today();
+    titleEl.value = '';
+    bodyEl.value = '';
+    count();
+    say(statusEl, '');
+    titleEl.focus();
+  });
+  $('download').addEventListener('click', download);
+  $('copy').addEventListener('click', copy);
+  $('publish').addEventListener('click', publish);
+  $('forget').addEventListener('click', function () {
+    localStorage.removeItem(TOKEN);
+    $('token').value = '';
+    say(pstatusEl, 'Token 已清除', 'ok');
+  });
+
+  bodyEl.addEventListener('input', count);
+
+  // 自动保存（停止输入 2 秒后）
+  var timer = null;
+  function autoSave() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (titleEl.value.trim() || bodyEl.value.trim()) saveDraft(true);
+    }, 2000);
+  }
+  titleEl.addEventListener('input', autoSave);
+  bodyEl.addEventListener('input', autoSave);
+
+  // 切换日期时载入对应草稿
+  dateEl.addEventListener('change', function () {
+    var raw = localStorage.getItem(DRAFT + dateEl.value);
+    if (raw) {
+      loadDraft(dateEl.value);
+    }
+  });
+
+  // 初始化
+  dateEl.value = today();
+  var saved = localStorage.getItem(TOKEN);
+  if (saved) $('token').value = saved;
+  listDrafts();
+  count();
+
+  // 载入今天的草稿（如果有）
+  var todayRaw = localStorage.getItem(DRAFT + dateEl.value);
+  if (todayRaw) loadDraft(dateEl.value);
+
+  // 离开前提醒
+  window.addEventListener('beforeunload', function (e) {
+    if (titleEl.value.trim() || bodyEl.value.trim()) {
+      saveDraft(true);
+    }
+  });
+})();
+</script>
+</body>
+</html>

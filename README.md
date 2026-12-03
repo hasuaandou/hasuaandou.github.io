@@ -4,6 +4,31 @@
 
 ## 写日志
 
+### 方式一：网页直接写（推荐）
+
+打开站点的 **写日志** 页：
+
+```
+https://hasua.ccwu.cc/write.html
+```
+
+- 草稿自动存在浏览器本地，关掉再打开还在
+- 可以**下载 .md** 或**复制**，手动放进 `logs/`
+- 配一次 GitHub Token 后，可以**直接点「发布到网站」**
+
+**配 Token 的方法**（只需一次）：
+
+1. 打开 https://github.com/settings/personal-access-tokens/new
+2. Token name 随便填，Expiration 选个长的
+3. **Repository access → Only select repositories → 只勾 `hasuaandou.github.io`**
+4. **Permissions → Repository permissions → Contents → Read and write**
+5. 其余全部留空，点 Generate
+6. 复制生成的 `github_pat_...`，粘到网页的 Token 框里
+
+Token 只存在你自己浏览器的 localStorage 里，不会上传到任何地方。
+
+### 方式二：命令行
+
 在 `logs/` 下新建一个文件，文件名必须是 `YYYY-MM-DD.md`：
 
 ```markdown
