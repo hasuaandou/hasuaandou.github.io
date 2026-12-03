@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搭个能写字的地方 · hasua 的日志</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg: #fbfbfa; --fg: #1f2933; --muted: #6b7280; --line: #e5e7eb;
+  --accent: #2563eb; --code-bg: #f3f4f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a; --fg: #e2e8f0; --muted: #94a3b8; --line: #1e293b;
+    --accent: #7dd3fc; --code-bg: #1e293b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2.5rem 1.25rem 6rem;
+  background: var(--bg); color: var(--fg);
+  font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  max-width: 44rem; margin-inline: auto;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header.site { margin-bottom: 2.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+header.site h1 { font-size: 1.5rem; margin: 0 0 .3rem; letter-spacing: .01em; }
+header.site p { margin: 0; color: var(--muted); font-size: .9rem; }
+.search {
+  width: 100%; margin-bottom: 1.75rem; padding: .6rem .85rem;
+  font: inherit; font-size: .95rem; color: var(--fg); background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: .5rem; outline: none;
+}
+.search:focus { border-color: var(--accent); }
+ul.posts { list-style: none; padding: 0; margin: 0; }
+ul.posts li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+ul.posts li:last-child { border-bottom: none; }
+ul.posts .date { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+ul.posts .title { font-size: 1.05rem; font-weight: 600; margin: .1rem 0 .25rem; }
+ul.posts .excerpt { font-size: .9rem; color: var(--muted); margin: 0; }
+.empty { color: var(--muted); text-align: center; padding: 3rem 0; }
+article h1 { font-size: 1.6rem; margin: 0 0 .35rem; line-height: 1.35; }
+article .meta { color: var(--muted); font-size: .85rem; margin-bottom: 2rem; }
+article h2 { font-size: 1.25rem; margin: 2.25rem 0 .75rem; }
+article h3 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+article p { margin: .9rem 0; }
+article ul, article ol { padding-left: 1.4rem; }
+article li { margin: .35rem 0; }
+article blockquote {
+  margin: 1.2rem 0; padding: .5rem 1rem; color: var(--muted);
+  border-left: 3px solid var(--line);
+}
+article hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .875em; background: var(--code-bg);
+  padding: .15em .4em; border-radius: .25rem;
+}
+pre {
+  background: var(--code-bg); padding: 1rem; border-radius: .5rem;
+  overflow-x: auto; margin: 1.2rem 0;
+}
+pre code { background: none; padding: 0; font-size: .85rem; line-height: 1.6; }
+img { max-width: 100%; height: auto; border-radius: .35rem; }
+nav.pager {
+  display: flex; justify-content: space-between; gap: 1rem;
+  margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line);
+  font-size: .9rem;
+}
+nav.pager a { max-width: 48%; }
+nav.pager .next { margin-left: auto; text-align: right; }
+footer { margin-top: 4rem; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<article>
+<h1>搭个能写字的地方</h1>
+<div class="meta">2026-12-03 · <a href="../index.html">全部日志</a></div>
+<p>一直想有个随手记的地方。不要笔记软件那么重，不要博客那么正式。</p>
+<p>最后选了这个方案：Markdown 文件放进 <code>logs/</code>，跑一下脚本，变成静态网页。</p>
+<h2>为什么不用现成的</h2>
+<p>试过几个笔记应用，问题都是同一个：<strong>数据在别人服务器上</strong>。</p>
+<ul><li>导出麻烦</li><li>格式封闭</li><li>哪天服务关了，东西就没了</li></ul>
+<p>现在这样，文件就是我自己的，纯文本，用任何编辑器都能打开。</p>
+<h2>怎么写</h2>
+<p>新建一个 <code>logs/YYYY-MM-DD.md</code>，开头一行写标题：</p>
+<pre><code class="language-markdown"># 今天干了什么
+
+正文随便写。</code></pre>
+<p>然后跑：</p>
+<pre><code class="language-bash">python3 build.py</code></pre>
+<p>生成的 HTML 直接推上去就行。</p>
+<h2>支持什么</h2>
+<p>标题、列表、引用、代码块、链接、图片、粗体斜体。够用了。</p>
+<blockquote><p>简单的好处是，它不会坏。</p></blockquote>
+</article>
+
+<footer>写于本机, 由 build.py 生成静态页面。</footer>
+</body>
+</html>
