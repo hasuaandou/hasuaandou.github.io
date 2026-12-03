@@ -95,3 +95,22 @@ python3 build.py
 - `index.html` 和 `posts/` 是生成的，改它们没有意义，下次构建会被覆盖。
 - 想改样式，改 `build.py` 里的 `CSS` 变量。
 - 想改站名，改 `build.py` 里的 `SITE_TITLE` 和 `SITE_SUB`。
+
+## 协作注意
+
+**网页发布是直接调用 GitHub API 写入远程的，不经过本地副本。**
+
+所以任何在本地进行的操作（改代码、跑 `publish.sh`、手动提交）都必须先同步：
+
+```bash
+git pull --ff-only
+```
+
+`publish.sh` 已经内置了这一步。但如果你手动执行 `git commit` / `git push`，
+务必先 pull，否则会因落后于远程而被拒绝，甚至造成分叉。
+
+判断是否落后：
+
+```bash
+git fetch origin && git status   # 看 "behind" 数字
+```
