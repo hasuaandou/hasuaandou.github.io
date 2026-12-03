@@ -16,6 +16,17 @@ if [ "$MSG" = "--dry" ]; then
   MSG="更新日志"
 fi
 
+echo "==> 同步远程"
+# 网页发布的日志是直接写到 GitHub 的, 本地可能已落后。
+# 不先拉取就 push 会被拒绝, 所以这里先 ff-only 拉一次。
+if git rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
+  if ! git pull --ff-only --quiet; then
+    echo "!! 拉取失败: 本地有未推送的改动, 或与远程分叉" >&2
+    echo "   请先手动处理: git status" >&2
+    exit 1
+  fi
+fi
+
 echo "==> 构建"
 python3 build.py
 
