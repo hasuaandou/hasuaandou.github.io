@@ -25,6 +25,10 @@ POSTS = ROOT / "posts"
 SITE_TITLE = "hasua 的日志"
 SITE_SUB = "随手记下的事"
 
+# 每次构建写入 HTML 的缓存版本号, 让浏览器拿新文件
+import time
+BUILD_TAG = str(int(time.time()))
+
 
 # ---------- Markdown 渲染 ----------
 
@@ -303,7 +307,7 @@ def build():
 
         body = f"""<article>
 <h1>{html.escape(p['title'])}</h1>
-<div class="meta">{p['date']} · <a href="../index.html">全部日志</a> · <a href="../write.html?edit={p['slug']}">编辑</a></div>
+<div class="meta">{p['date']} · <a href="../index.html">全部日志</a> · <a href="../write.html?edit={p['slug']}&amp;v={BUILD_TAG}">编辑</a></div>
 {render(p['md'])}
 </article>
 {nav}
@@ -322,11 +326,11 @@ def build():
                 f'<div class="title"><a href="posts/{p["slug"]}.html">{html.escape(p["title"])}</a></div>'
                 f'<p class="excerpt">{html.escape(p["excerpt"])}</p>'
                 f'<p class="excerpt" style="margin-top:.4rem;font-size:.8rem">'
-                f'<a href="write.html?edit={p["slug"]}">编辑</a></p></li>'
+                f'<a href="write.html?edit={p["slug"]}&amp;v={BUILD_TAG}">编辑</a></p></li>'
             )
         listing = '<ul class="posts" id="list">\n' + "\n".join(items) + "\n</ul>"
     else:
-        listing = '<p class="empty">还没有日志。<a href="write.html">写第一篇</a></p>'
+        listing = f'<p class="empty">还没有日志。<a href="write.html?v={BUILD_TAG}">写第一篇</a></p>'
 
     body = f"""<header class="site">
 <div class="head-row">
@@ -334,7 +338,7 @@ def build():
 <h1>{SITE_TITLE}</h1>
 <p>{SITE_SUB} · 共 {len(posts)} 篇</p>
 </div>
-<a class="write-btn" href="write.html">✎ 写日志</a>
+<a class="write-btn" href="write.html?v={BUILD_TAG}">✎ 写日志</a>
 </div>
 </header>
 <input class="search" id="q" type="search" placeholder="搜索标题或内容…" autocomplete="off">

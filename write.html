@@ -100,18 +100,7 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
 <input type="text" id="title" placeholder="今天写了什么" autocomplete="off">
 
 <label for="body">正文（Markdown）</label>
-<textarea id="body" placeholder="# 可以用标题
-
-正文直接写。
-
-## 小标题
-
-- 列表
-- 列表
-
-> 引用
-
-**粗体** *斜体* `代码`"></textarea>
+<textarea id="body" placeholder="在这里写…" autocomplete="off" spellcheck="false"></textarea>
 <div class="hint" id="counter">0 字</div>
 
 <div class="bar">
@@ -150,7 +139,7 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   <p class="hint">打开这一页永远是空白页，草稿要点下面的按钮才会载入。草稿只在这台设备的这个浏览器里，清缓存或换设备就没了，重要的记得下载。</p>
 </details>
 
-<footer>来源文件是 <code>logs/日期.md</code>，发布后由 build.py 生成页面。</footer>
+<footer>来源文件是 <code>logs/日期.md</code>，发布后由 build.py 生成页面。 <span id="ver" style="opacity:.6"></span></footer>
 
 <script>
 (function () {
@@ -548,11 +537,32 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   listDrafts();
   count();
 
+  // 页脚显示版本, 便于确认浏览器拿的是新版
+  (function () {
+    var v = location.search.match(/[?&]v=([^&]+)/);
+    if (v) $('ver').textContent = '版本 ' + v[1];
+  })();
+
+  // 明确清空一次, 防止浏览器把上次的表单值恢复回来
+  titleEl.value = '';
+  bodyEl.value = '';
+  count();
+
   // 支持 ?edit=2026-12-03 直接进入编辑模式
   var m = location.search.match(/[?&]edit=([^&]+)/);
   if (m) {
     loadFromGitHub(decodeURIComponent(m[1]));
   }
+
+  // 从 bfcache 返回时也清空(除非是在编辑已发布日志)
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    if (window.__editingSlug) return;
+    if (titleEl.value.trim() || bodyEl.value.trim()) return;
+    draftId = null;
+    dateEl.value = today();
+    count();
+  });
 
   // 离开前提醒
   window.addEventListener('beforeunload', function (e) {
