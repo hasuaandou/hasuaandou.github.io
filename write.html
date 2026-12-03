@@ -67,7 +67,17 @@ code {
   font-size:.875em; background:var(--code-bg); padding:.12em .35em; border-radius:.25rem;
 }
 .drafts { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.5rem; }
-.drafts button { font-size:.8rem; padding:.35rem .7rem; }
+.chip { display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:.45rem; overflow:hidden; }
+.chip button { border:0; border-radius:0; background:var(--code-bg); }
+.chip button.load {
+  font-size:.8rem; padding:.35rem .6rem; max-width:24rem;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.chip button.del {
+  font-size:.85rem; padding:.35rem .55rem; color:var(--muted);
+  border-left:1px solid var(--line);
+}
+.chip button.del:hover { color:var(--err); }
 footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
 </style>
 </head>
@@ -135,9 +145,9 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
 </details>
 
 <details>
-  <summary>草稿（存在浏览器本地）</summary>
+  <summary id="draftsum">草稿（存在浏览器本地）</summary>
   <div class="drafts" id="drafts"></div>
-  <p class="hint">草稿只在这台设备的这个浏览器里。清缓存或换设备就没了，重要的记得下载。</p>
+  <p class="hint">打开这一页永远是空白页，草稿要点下面的按钮才会载入。草稿只在这台设备的这个浏览器里，清缓存或换设备就没了，重要的记得下载。</p>
 </details>
 
 <footer>来源文件是 <code>logs/日期.md</code>，发布后由 build.py 生成页面。</footer>
@@ -180,11 +190,26 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   }
 
   // ---- 草稿 ----
+  // 每份草稿一个独立 id，互不覆盖；打开页面永远是空白页，草稿要手动点开
+  var draftId = null;
+  var publishedMd = null;   // 刚发布/刚载入时的内容快照，用来避免重复存草稿
+
+  function newDraftId() {
+    return (dateEl.value || today()) + '-' + Date.now().toString(36);
+  }
+
   function saveDraft(silent) {
-    var key = DRAFT + (dateEl.value || today());
-    var data = { title: titleEl.value, body: bodyEl.value, at: Date.now() };
+    // 已发布内容不重复存草稿
+    if (publishedMd !== null && toMd() === publishedMd) return;
+    if (!draftId) draftId = newDraftId();
+    var data = {
+      title: titleEl.value,
+      body: bodyEl.value,
+      date: dateEl.value,
+      at: Date.now()
+    };
     try {
-      localStorage.setItem(key, JSON.stringify(data));
+      localStorage.setItem(DRAFT + draftId, JSON.stringify(data));
       if (!silent) say(statusEl, '已保存 ' + new Date().toLocaleTimeString(), 'ok');
       listDrafts();
     } catch (e) {
@@ -192,38 +217,90 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
     }
   }
 
-  function loadDraft(d) {
-    var raw = localStorage.getItem(DRAFT + d);
-    if (!raw) return;
-    try {
-      var o = JSON.parse(raw);
-      dateEl.value = d;
-      titleEl.value = o.title || '';
-      bodyEl.value = o.body || '';
-      count();
-      window.__editingSlug = null;
-      say(statusEl, '已载入 ' + d, 'ok');
-    } catch (e) {}
+  function readDraft(id) {
+    try { return JSON.parse(localStorage.getItem(DRAFT + id) || 'null'); }
+    catch (e) { return null; }
+  }
+
+  function loadDraft(id) {
+    var o = readDraft(id);
+    if (!o) { listDrafts(); return; }
+    draftId = id;
+    // 兼容旧版草稿: 没存 date 就从 key 里取日期前缀
+    var d = o.date || (id.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1];
+    if (d) dateEl.value = d;
+    titleEl.value = o.title || '';
+    bodyEl.value = o.body || '';
+    count();
+    window.__editingSlug = null;
+    publishedMd = null;
+    $('editbar').style.display = 'none';
+    say(statusEl, '已载入草稿', 'ok');
+  }
+
+  function deleteDraft(id) {
+    localStorage.removeItem(DRAFT + id);
+    if (draftId === id) draftId = null;
+    listDrafts();
+    say(statusEl, '草稿已删除', 'ok');
+  }
+
+  function draftLabel(id, o) {
+    var t = (o && o.title || '').trim();
+    if (!t && o && o.body) {
+      t = o.body.split('\n').filter(function (l) { return l.trim(); })[0] || '';
+      t = t.replace(/^#+\s*/, '');
+    }
+    if (!t) t = '(无标题)';
+    if (t.length > 24) t = t.slice(0, 24) + '…';
+    var when = o && o.at ? new Date(o.at).toLocaleString() : id;
+    return t + ' · ' + when;
   }
 
   function listDrafts() {
     var box = $('drafts');
     box.innerHTML = '';
-    var keys = [];
+    var items = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && k.indexOf(DRAFT) === 0) keys.push(k.slice(DRAFT.length));
+      if (k && k.indexOf(DRAFT) === 0) {
+        var id = k.slice(DRAFT.length);
+        items.push({ id: id, o: readDraft(id) });
+      }
     }
-    keys.sort().reverse();
-    if (!keys.length) {
+    $('draftsum').textContent = items.length
+      ? '草稿（保存于本机，共 ' + items.length + ' 份）'
+      : '草稿（保存于本机）';
+    if (!items.length) {
       box.innerHTML = '<span class="hint" style="margin:0">还没有草稿</span>';
       return;
     }
-    keys.forEach(function (d) {
-      var b = document.createElement('button');
-      b.textContent = d;
-      b.addEventListener('click', function () { loadDraft(d); });
-      box.appendChild(b);
+    items.sort(function (a, b) { return ((b.o && b.o.at) || 0) - ((a.o && a.o.at) || 0); });
+    items.forEach(function (it) {
+      var wrap = document.createElement('span');
+      wrap.className = 'chip';
+
+      var load = document.createElement('button');
+      load.className = 'load';
+      load.textContent = draftLabel(it.id, it.o);
+      load.title = '载入这份草稿';
+      load.addEventListener('click', function () {
+        if ((titleEl.value.trim() || bodyEl.value.trim()) &&
+            !confirm('载入草稿会替换当前内容，继续？')) return;
+        loadDraft(it.id);
+      });
+
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = '×';
+      del.title = '删除这份草稿';
+      del.addEventListener('click', function () {
+        if (confirm('删除草稿「' + draftLabel(it.id, it.o) + '」？')) deleteDraft(it.id);
+      });
+
+      wrap.appendChild(load);
+      wrap.appendChild(del);
+      box.appendChild(wrap);
     });
   }
 
@@ -349,6 +426,13 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
         localStorage.setItem(TOKEN, token);
         say(pstatusEl, '已发布为 ' + r.__name + '.md，约 1 分钟后网站更新', 'ok');
         window.__editingSlug = r.__name;
+        publishedMd = toMd();
+        // 已发布内容不再留成草稿，免得下次误点
+        if (draftId) {
+          localStorage.removeItem(DRAFT + draftId);
+          draftId = null;
+          listDrafts();
+        }
         return;
       }
       return r.json().then(function (e) {
@@ -365,10 +449,13 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   $('save').addEventListener('click', function () { saveDraft(false); });
   $('new').addEventListener('click', function () {
     if (bodyEl.value.trim() && !confirm('新建会清空当前内容，已保存的草稿还在。继续？')) return;
+    draftId = null;
+    publishedMd = null;
     dateEl.value = today();
     titleEl.value = '';
     bodyEl.value = '';
     window.__editingSlug = null;
+    $('editbar').style.display = 'none';
     count();
     say(statusEl, '');
     titleEl.focus();
@@ -395,21 +482,16 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   titleEl.addEventListener('input', autoSave);
   bodyEl.addEventListener('input', autoSave);
 
-  // 切换日期时载入对应草稿
-  dateEl.addEventListener('change', function () {
-    var raw = localStorage.getItem(DRAFT + dateEl.value);
-    if (raw) {
-      loadDraft(dateEl.value);
-    }
-  });
+  // 切换日期不再自动载入草稿（草稿有独立编号，从"草稿"列表里点开）
 
   // ---- 编辑已发布日志 ----
   function enterEditMode(slug, silent) {
     window.__editingSlug = slug;
     $('editname').textContent = slug + '.md';
     $('editbar').style.display = '';
-    var d = slug.replace(/-\d+$/, '');
-    dateEl.value = d;
+    // slug 形如 2026-12-03 或 2026-12-03-2，取出日期部分
+    var dm = slug.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (dm) dateEl.value = dm[1];
     if (!silent) say(statusEl, '已载入 ' + slug, 'ok');
   }
 
@@ -440,6 +522,7 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
         titleEl.value = title;
         bodyEl.value = body;
         count();
+        publishedMd = toMd();
         enterEditMode(slug);
       })
       .catch(function (e) {
@@ -449,14 +532,17 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
 
   $('exitEdit').addEventListener('click', function () {
     leaveEditMode();
+    draftId = null;
+    publishedMd = null;
     dateEl.value = today();
     titleEl.value = '';
     bodyEl.value = '';
     count();
   });
 
-  // 初始化
+  // 初始化：永远是空白页，不自动载入任何草稿
   dateEl.value = today();
+  draftId = null;
   var saved = localStorage.getItem(TOKEN);
   if (saved) $('token').value = saved;
   listDrafts();
@@ -467,10 +553,6 @@ footer { margin-top:3rem; color:var(--muted); font-size:.8rem; }
   if (m) {
     loadFromGitHub(decodeURIComponent(m[1]));
   }
-
-  // 载入今天的草稿（如果有）
-  var todayRaw = localStorage.getItem(DRAFT + dateEl.value);
-  if (todayRaw) loadDraft(dateEl.value);
 
   // 离开前提醒
   window.addEventListener('beforeunload', function (e) {
